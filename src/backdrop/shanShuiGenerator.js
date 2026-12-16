@@ -2,7 +2,7 @@
 
 import { shanShuiConfig } from "./config.js";
 
-export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
+export function createShanShuiGenerator({ seed, grid }) {
   const Math = Object.create(globalThis.Math);
   var reso, vtxlist0, vtxlist1, vtxlist;
   var Prng = new (function () {
@@ -455,23 +455,7 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
     var str = args.str != undefined ? args.str : fil;
     var wid = args.wid != undefined ? args.wid : 0;
 
-    var canv = "<polyline points='";
-    for (var i = 0; i < plist.length; i++) {
-      canv +=
-        " " +
-        (plist[i][0] + xof).toFixed(1) +
-        "," +
-        (plist[i][1] + yof).toFixed(1);
-    }
-    canv +=
-      "' style='fill:" +
-      fil +
-      ";stroke:" +
-      str +
-      ";stroke-width:" +
-      wid +
-      "'/>";
-    return canv;
+    return grid.polyline(plist, xof, yof, fil, str, wid);
   }
 
   function stroke(ptlist, args) {
@@ -1830,6 +1814,7 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
         fil: "white",
         str: "none",
       });
+      canv += grid.slopes(ptlist, xoff, yoff);
       //OUTLINE
       canv += stroke(
         ptlist[0].map(function (x) {
@@ -1866,6 +1851,7 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
         },
       );
 
+      let shorelineTrees = 0;
       if (veg) {
         //MIDDLE
         vegetate(
@@ -1911,6 +1897,7 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
         //BOTTOM
         vegetate(
           function (x, y) {
+            shorelineTrees++;
             var ht = ((h + y) / h) * 120;
             ht = ht * 0.5 + Math.random() * ht * 0.5;
             var bc = Math.random() * 0.1;
@@ -2024,6 +2011,19 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
         },
       );
 
+      // A single small grove anchors an otherwise bare bank. Leave the
+      // opposite side clear for the water and the next receding ridge.
+      if (args.foothill && shorelineTrees < 3) {
+        const side = randChoice([-1, 1]);
+        for (let i = 0; i < 5; i++) {
+          const offset = w * 0.29 + i * 16 + normRand(-5, 5);
+          canv += Tree.tree01(xoff + side * offset, yoff + normRand(-4, 4), {
+            hei: normRand(52, 92),
+            wid: normRand(2, 4),
+            col: "rgba(100,100,100,0.38)",
+          });
+        }
+      }
       if (ret == 0) {
         return canv;
       } else {
@@ -2320,68 +2320,19 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
       return canv;
     };
 
-    this.distMount = function (xoff, yoff, seed, args) {
-      var args = args != undefined ? args : {};
-      var hei = args.hei != undefined ? args.hei : 300;
-      var len = args.len != undefined ? args.len : 2000;
-      var seg = args.seg != undefined ? args.seg : 5;
-
-      seed = seed != undefined ? seed : 0;
-      var canv = "";
-      var span = 10;
-
-      var ptlist = [];
-
-      for (var i = 0; i < len / span / seg; i++) {
-        ptlist.push([]);
-        for (var j = 0; j < seg + 1; j++) {
-          var tran = function (k) {
-            return [
-              xoff + k * span,
-              yoff -
-                hei *
-                  Noise.noise(k * 0.05, seed) *
-                  Math.pow(Math.sin((Math.PI * k) / (len / span)), 0.5),
-            ];
-          };
-          ptlist[ptlist.length - 1].push(tran(i * seg + j));
-        }
-        for (var j = 0; j < seg / 2 + 1; j++) {
-          var tran = function (k) {
-            return [
-              xoff + k * span,
-              yoff +
-                24 *
-                  Noise.noise(k * 0.05, 2, seed) *
-                  Math.pow(Math.sin((Math.PI * k) / (len / span)), 1),
-            ];
-          };
-          ptlist[ptlist.length - 1].unshift(tran(i * seg + j * 2));
-        }
+    this.distMount = function (xoff, yoff, seed, { hei, len }) {
+      // The crest tapers to the water at each end. A transparent wash below
+      // it lets the other ranges show through instead of clipping their bases.
+      const crest = [];
+      const steps = len / 10;
+      for (let k = 0; k <= steps; k++) {
+        const envelope = Math.sqrt(Math.sin((Math.PI * k) / steps));
+        crest.push([
+          xoff + k * 10,
+          yoff - hei * Noise.noise(k * 0.05, seed) * envelope,
+        ]);
       }
-      for (var i = 0; i < ptlist.length; i++) {
-        var getCol = function (x, y) {
-          var c = (Noise.noise(x * 0.02, y * 0.02, yoff) * 55 + 200) | 0;
-          return "rgb(" + c + "," + c + "," + c + ")";
-        };
-        canv += poly(ptlist[i], {
-          fil: getCol(...ptlist[i][ptlist[i].length - 1]),
-          str: "none",
-          wid: 1,
-        });
-
-        var T = PolyTools.triangulate(ptlist[i], {
-          area: 100,
-          convex: true,
-          optimize: false,
-        });
-        for (var k = 0; k < T.length; k++) {
-          var m = PolyTools.midPt(T[k]);
-          var co = getCol(m[0], m[1]);
-          canv += poly(T[k], { fil: co, str: co, wid: 1 });
-        }
-      }
-      return canv;
+      return grid.distantRidge(crest, yoff, hei);
     };
 
     this.rock = function (xoff, yoff, seed, args) {
@@ -2927,7 +2878,6 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
       var per = args.per != undefined ? args.per : 4;
       var cor = args.cor != undefined ? args.cor : 5;
       var wei = args.wei != undefined ? args.wei : 3;
-      var pla = args.pla != undefined ? args.pla : [0, ""];
 
       var opf = function (ptlist) {
         if (rot < 0.5) {
@@ -3030,32 +2980,6 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
         );
       }
 
-      if (pla[0] == 1) {
-        var pp = opf([
-          [mid + quat / 2, -hei / 2 + per / 2],
-          [-wid * 0.5 + quat * 0.5, -hei / 2 - per / 4],
-        ]);
-        if (pp[0][0] > pp[1][0]) {
-          pp = [pp[1], pp[0]];
-        }
-        var mp = PolyTools.midPt(pp);
-        var a = Math.atan2(pp[1][1] - pp[0][1], pp[1][0] - pp[0][0]);
-        var adeg = (a * 180) / Math.PI;
-        canv +=
-          "<text font-size='" +
-          hei * 0.6 +
-          "' font-family='Verdana'" +
-          " style='fill:rgba(100,100,100,0.9)'" +
-          " text-anchor='middle' transform='translate(" +
-          (mp[0] + xoff) +
-          "," +
-          (mp[1] + yoff) +
-          ") rotate(" +
-          adeg +
-          ")'>" +
-          pla[1] +
-          "</text>";
-      }
       return canv;
     };
 
@@ -3208,17 +3132,14 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
               tra: false,
             })
           : [];
-        var pla = undefined;
-        if (sto == 1 && Math.random() < 1 / 3) {
-          pla = [1, "Pizza Hut"];
-        }
+        // Preserve the seeded sequence that once chose a roof inscription.
+        if (sto == 1) Math.random();
         canv += roof(xoff, yoff - hoff - hei, {
           hei: hei,
           wid: wid * Math.pow(0.9, i),
           rot: rot,
           wei: 1.5,
           per: per,
-          pla: pla,
         });
 
         hoff += hei * 1.5;
@@ -3926,8 +3847,8 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
   }
 
   var MEM = {
-    canv: "",
     chunks: [],
+    nextFoothill: 340,
     xmin: 0,
     xmax: 0,
     cwid: shanShuiConfig.chunkWidth,
@@ -3938,27 +3859,9 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
     planmtx: [],
   };
 
-  function dummyloader(xmin, xmax) {
-    for (var i = xmin; i < xmax; i += 200) {
-      //MEM.chunks.push({tag:"?",x:i,y:100,canv:Tree.tree08(i,500,i)})
-      //MEM.chunks.push({tag:"?",x:i,y:100,canv:Man.man(i,500)})
-      //MEM.chunks.push({tag:"?",x:i,y:100,canv:Arch.arch01(i,500)})
-      //MEM.chunks.push({tag:"?",x:i,y:100,canv:Arch.boat01(i,500)})
-      //MEM.chunks.push({tag:"?",x:i,y:100,canv:Arch.transmissionTower01(i,500)})
-      MEM.chunks.push({
-        tag: "?",
-        x: i,
-        y: 100,
-        canv: Arch.arch02(i, 500, 0, { sto: 1, rot: Math.random() }),
-      });
-    }
-  }
-
   function chunkloader(xmin, xmax) {
     var add = function (nch) {
-      if (nch.canv.includes("NaN")) {
-        nch.canv = nch.canv.replace(/NaN/g, -1000);
-      }
+      nch.canv = grid.finishLayer(nch.canv);
       if (MEM.chunks.length == 0) {
         MEM.chunks.push(nch);
         return;
@@ -4000,7 +3903,7 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
             //{col:function(x){return "rgba(100,100,100,"+(0.5*Math.random()*plan[i].y/MEM.windy)+")"}}),
           });
           add({
-            tag: plan[i].tag,
+            tag: "water",
             x: plan[i].x,
             y: plan[i].y - 10000,
             canv: water(plan[i].x, plan[i].y, i * 2),
@@ -4041,48 +3944,43 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
               fli: randChoice([true, false]),
             }),
           });
-        } else if (plan[i].tag == "redcirc") {
-          add({
-            tag: plan[i].tag,
-            x: plan[i].x,
-            y: plan[i].y,
-            canv:
-              "<circle cx='" +
-              plan[i].x +
-              "' cy='" +
-              plan[i].y +
-              "' r='20' stroke='black' fill='red' />",
-          });
-        } else if (plan[i].tag == "greencirc") {
-          add({
-            tag: plan[i].tag,
-            x: plan[i].x,
-            y: plan[i].y,
-            canv:
-              "<circle cx='" +
-              plan[i].x +
-              "' cy='" +
-              plan[i].y +
-              "' r='20' stroke='black' fill='green' />",
-          });
         }
-        // add ({
-        //   x: plan[i].x,
-        //   y: plan[i].y,
-        //   canv:"<circle cx='"+plan[i].x+"' cy='"+plan[i].y+"' r='20' stroke='black' fill='red' />"
-        // })
       }
     }
-  }
 
-  function chunkrender(xmin, xmax, buffer) {
-    MEM.canv = "";
-    buffer = buffer == undefined ? MEM.cwid : buffer;
+    // Wait for the terrain on both sides before filling long runs of open
+    // water. Plan in world space so the same hill spans adjacent tiles.
+    while (MEM.nextFoothill < MEM.xmax - 2 * MEM.cwid) {
+      const x = MEM.nextFoothill;
+      MEM.nextFoothill += 120;
+      const occupied = MEM.chunks.some(
+        (chunk) => chunk.tag === "mount" && Math.abs(chunk.x - x) < MEM.cwid,
+      );
+      if (occupied) continue;
 
-    for (var i = 0; i < MEM.chunks.length; i++) {
-      if (xmin - buffer < MEM.chunks[i].x && MEM.chunks[i].x < xmax + buffer) {
-        MEM.canv += MEM.chunks[i].canv;
-      }
+      // Keep the original sequence of mountains, boats and buildings intact.
+      const state = Prng.s;
+      Math.seed(x);
+      const y = 330 + 65 * Math.random();
+      const phase = Math.random() * 100;
+      add({
+        tag: "mount",
+        x,
+        y,
+        canv: Mount.mountain(x, y, phase, {
+          foothill: true,
+          hei: 250 + Math.random() * 100,
+          wid: 380 + Math.random() * 100,
+          tex: 110,
+        }),
+      });
+      add({
+        tag: "water",
+        x,
+        y: y - 10000,
+        canv: water(x, y, phase, { len: 640, clu: 7 }),
+      });
+      Prng.s = state;
     }
   }
 
@@ -4093,8 +3991,13 @@ export function createShanShuiGenerator({ seed = "portfolio-demo" } = {}) {
   }
 
   function renderRange(xmin, xmax, buffer) {
-    chunkrender(xmin, xmax, buffer);
-    return MEM.canv;
+    const layers = [];
+    for (const chunk of MEM.chunks) {
+      if (xmin - buffer < chunk.x && chunk.x < xmax + buffer) {
+        layers.push(chunk.canv);
+      }
+    }
+    return layers;
   }
 
   function discardOutside(xmin, xmax) {
