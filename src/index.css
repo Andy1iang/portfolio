@@ -9,7 +9,7 @@
 }
 
 @theme {
-  --color-linen: #f1ebdf;
+  --color-linen: #efede7;
   --color-linen-rule: color-mix(
     in srgb,
     var(--color-slate-700) 22%,
