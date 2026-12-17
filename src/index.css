@@ -1,6 +1,5 @@
 @import "@fontsource/source-serif-4";
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   * {
@@ -25,28 +24,12 @@
     color-mix(in srgb, var(--ink) 7%, var(--color-linen))
   );
 }
-.landscape::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transition: opacity 700ms;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--ink) 49%, #111418),
-    #18191d 50%,
-    #111317
-  );
-}
-.dark .landscape::before {
-  opacity: 1;
-}
 .landscape-strip {
   position: absolute;
   inset: 0;
   opacity: 0.86;
   /* Keep the text legible while letting the ridges and pines wrap around it. */
-  mask-image: radial-gradient(
+  --text-mask: radial-gradient(
     ellipse min(490px, 96vw) 278px at 50% calc(33dvh + 116px),
     rgb(0 0 0 / 14%) 30%,
     rgb(0 0 0 / 18%) 58%,
@@ -54,22 +37,38 @@
     rgb(0 0 0 / 76%) 94%,
     black 110%
   );
-  transition:
-    filter 700ms,
-    opacity 700ms;
-}
-.dark .landscape-strip {
-  filter: invert(1) hue-rotate(180deg);
-  opacity: 0.7;
+  mask-image: var(--text-mask);
 }
 .landscape-strip canvas {
   position: absolute;
   inset: 0 auto auto 0;
   height: 100%;
 }
-@media (prefers-reduced-motion: reduce) {
-  .landscape::before,
-  .landscape-strip {
-    transition: none;
+@media (prefers-reduced-motion: no-preference) {
+  .landscape-strip:not(:empty) {
+    animation: reveal-landscape 500ms cubic-bezier(0.3, 0.1, 0.35, 1);
+  }
+  @keyframes reveal-landscape {
+    /* Sweep a soft edge wider than the viewport over the existing text mask. */
+    from,
+    to {
+      mask-image:
+        var(--text-mask), linear-gradient(90deg, black 30%, transparent 70%);
+      mask-composite: intersect;
+      mask-size:
+        100% 100%,
+        340% 100%;
+      mask-repeat: no-repeat;
+    }
+    from {
+      mask-position:
+        0 0,
+        100% 0;
+    }
+    to {
+      mask-position:
+        0 0,
+        0 0;
+    }
   }
 }

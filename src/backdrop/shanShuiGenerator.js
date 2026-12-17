@@ -109,13 +109,17 @@ export function createShanShuiGenerator({ seed, grid }) {
         n2 = perlin[(of + PERLIN_YWRAP) & PERLIN_SIZE];
         n2 += rxf * (perlin[(of + PERLIN_YWRAP + 1) & PERLIN_SIZE] - n2);
         n1 += ryf * (n2 - n1);
-        of += PERLIN_ZWRAP;
-        n2 = perlin[of & PERLIN_SIZE];
-        n2 += rxf * (perlin[(of + 1) & PERLIN_SIZE] - n2);
-        n3 = perlin[(of + PERLIN_YWRAP) & PERLIN_SIZE];
-        n3 += rxf * (perlin[(of + PERLIN_YWRAP + 1) & PERLIN_SIZE] - n3);
-        n2 += ryf * (n3 - n2);
-        n1 += scaled_cosine(zf) * (n2 - n1);
+        // Most terrain samples are 2D. At an integer z the next plane
+        // has zero weight, so skip its lookups and interpolation.
+        if (zf !== 0) {
+          of += PERLIN_ZWRAP;
+          n2 = perlin[of & PERLIN_SIZE];
+          n2 += rxf * (perlin[(of + 1) & PERLIN_SIZE] - n2);
+          n3 = perlin[(of + PERLIN_YWRAP) & PERLIN_SIZE];
+          n3 += rxf * (perlin[(of + PERLIN_YWRAP + 1) & PERLIN_SIZE] - n3);
+          n2 += ryf * (n3 - n2);
+          n1 += scaled_cosine(zf) * (n2 - n1);
+        }
         r += n1 * ampl;
         ampl *= perlin_amp_falloff;
         xi <<= 1;
@@ -3740,17 +3744,12 @@ export function createShanShuiGenerator({ seed, grid }) {
   }
 
   function mountplanner(xmin, xmax) {
-    function locmax(x, y, f, r) {
-      var z0 = f(x, y);
+    function locmax(x, z0) {
       if (z0 <= 0.3) {
         return false;
       }
-      for (var i = x - r; i < x + r; i++) {
-        for (var j = y - r; j < y + r; j++) {
-          if (f(i, j) > z0) {
-            return false;
-          }
-        }
+      for (var i = x - 2; i < x + 2; i++) {
+        if (ns(i) > z0) return false;
       }
       return true;
     }
@@ -3768,14 +3767,8 @@ export function createShanShuiGenerator({ seed, grid }) {
 
     var reg = [];
     var samp = 0.03;
-    var ns = function (x, y) {
+    var ns = function (x) {
       return Math.max(Noise.noise(x * samp) - 0.55, 0) * 2;
-    };
-    var nns = function (x) {
-      return 1 - Noise.noise(x * samp);
-    };
-    var nnns = function (x, y) {
-      return Math.max(Noise.noise(x * samp * 2, 2) - 0.55, 0) * 2;
     };
     var yr = function (x) {
       return Noise.noise(x * 0.01, Math.PI);
@@ -3789,11 +3782,14 @@ export function createShanShuiGenerator({ seed, grid }) {
     }
 
     for (var i = xmin; i < xmax; i += xstep) {
-      for (var j = 0; j < yr(i) * 480; j += 30) {
-        if (locmax(i, j, ns, 2)) {
+      // Both noise fields depend only on x. Sample once per column.
+      const limit = yr(i) * 480;
+      const elevation = ns(i);
+      if (locmax(i, elevation)) {
+        for (var j = 0; j < limit; j += 30) {
           var xof = i + 2 * (Math.random() - 0.5) * 500;
           var yof = j + 300;
-          var r = { tag: "mount", x: xof, y: yof, h: ns(i, j) };
+          var r = { tag: "mount", x: xof, y: yof, h: elevation };
           var res = chadd(r);
           if (res) {
             for (
@@ -3811,7 +3807,7 @@ export function createShanShuiGenerator({ seed, grid }) {
           tag: "distmount",
           x: i,
           y: 280 - Math.random() * 50,
-          h: ns(i, j),
+          h: elevation,
         };
         chadd(r);
       }
@@ -3825,7 +3821,7 @@ export function createShanShuiGenerator({ seed, grid }) {
               tag: "flatmount",
               x: i + 2 * (Math.random() - 0.5) * 700,
               y: 700 - j * 50,
-              h: ns(i, j),
+              h: ns(i),
             };
             chadd(r);
           }

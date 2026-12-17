@@ -12,7 +12,7 @@ export default function NotFoundPage() {
         </p>
         <Link
           to="/"
-          className="mt-4 rounded-md border-2 border-slate-300 px-4 py-2 text-sm font-medium transition-colors duration-700 hover:border-amber-500 hover:text-amber-600 dark:border-stone-600"
+          className="mt-4 rounded-md border-2 border-slate-300 px-4 py-2 text-sm font-medium transition-colors duration-700 hover:border-amber-500 hover:text-amber-600"
         >
           Return to shore
         </Link>

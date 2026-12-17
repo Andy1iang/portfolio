@@ -1,10 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { ShanShuiBackdrop } from "../backdrop/ShanShuiBackdrop.js";
 
 export default function ShanShuiBackground() {
   const mountRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!mountRef.current) return;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const speed = () => (motion.matches ? 0 : 14);

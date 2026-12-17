@@ -43,13 +43,13 @@ export default function HomePage() {
               </p>
             </div>
 
-            <hr className="mt-3 rounded-full border-black/10 transition-colors duration-700 dark:border-white/10" />
+            <hr className="mt-3 rounded-full border-black/10" />
             <footer className="mt-3 flex justify-start gap-1 text-sm">
               <a
                 href="https://www.linkedin.com/in/yanhang-liang/"
                 target="_blank"
                 rel="noreferrer"
-                className="text-slate-700 transition-colors duration-700 hover:text-amber-600 dark:text-slate-200"
+                className="text-slate-700 transition-colors duration-700 hover:text-amber-600"
               >
                 Linkedin
               </a>
@@ -58,7 +58,7 @@ export default function HomePage() {
                 href="https://github.com/andy1iang"
                 target="_blank"
                 rel="noreferrer"
-                className="text-slate-700 transition-colors duration-700 hover:text-amber-600 dark:text-slate-200"
+                className="text-slate-700 transition-colors duration-700 hover:text-amber-600"
               >
                 Github
               </a>
@@ -66,7 +66,7 @@ export default function HomePage() {
                 href="https://letterboxd.com/DonLotto/"
                 target="_blank"
                 rel="noreferrer"
-                className="ml-auto text-slate-700 transition-colors duration-700 hover:text-amber-600 dark:text-slate-200"
+                className="ml-auto text-slate-700 transition-colors duration-700 hover:text-amber-600"
               >
                 Letterboxd
               </a>
@@ -75,7 +75,7 @@ export default function HomePage() {
                 href="https://www.goodreads.com/user/show/184664624-andy"
                 target="_blank"
                 rel="noreferrer"
-                className="text-slate-700 transition-colors duration-700 hover:text-amber-600 dark:text-slate-200"
+                className="text-slate-700 transition-colors duration-700 hover:text-amber-600"
               >
                 Goodreads
               </a>
@@ -84,13 +84,13 @@ export default function HomePage() {
                 href="https://boardgamegeek.com/profile/DonLotto/"
                 target="_blank"
                 rel="noreferrer"
-                className="text-slate-700 transition-colors duration-700 hover:text-amber-600 dark:text-slate-200"
+                className="text-slate-700 transition-colors duration-700 hover:text-amber-600"
               >
                 BGG
               </a>
             </footer>
 
-            <blockquote className="mt-8 border-l-2 border-linen-rule bg-linen/55 py-2 pl-4 text-xs text-slate-600 italic transition-colors duration-700 dark:border-stone-600 dark:bg-stone-800/50 dark:text-slate-400">
+            <blockquote className="mt-8 border-l-2 border-linen-rule bg-linen/55 py-2 pl-4 text-xs text-slate-600 italic">
               <p>
                 I am the master of my fate,
                 <br />

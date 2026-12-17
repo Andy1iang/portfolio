@@ -134,9 +134,11 @@ export function createGrid(canvas) {
   return function drawTile(index, first) {
     const start = index * chunkWidth;
     const end = start + chunkWidth;
+    // The planner already generates a full chunk beyond the requested end.
+    // Count it toward the buffer instead of drawing another offscreen chunk.
     generator.ensureRange(
       Math.max(0, start - generatorBuffer),
-      end + generatorBuffer,
+      end + generatorBuffer - chunkWidth,
     );
     generator.discardOutside(first * chunkWidth - generatorBuffer, Infinity);
     const layers = generator.renderRange(start, end, generatorBuffer);

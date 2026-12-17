@@ -13,6 +13,7 @@ export class ShanShuiBackdrop {
   #visibleWidth = 0;
   #tiles = new Map();
   #loading = new Set();
+  #ready = false;
   #worker;
   #drawTile;
   #drawFrame;
@@ -32,8 +33,10 @@ export class ShanShuiBackdrop {
             type: "module",
           },
         );
-        this.#worker.onmessage = ({ data }) =>
-          this.#receive(data.index, data.ink);
+        this.#worker.onmessage = ({ data }) => {
+          if (data.ink) this.#receive(data.index, data.ink);
+          else this.#useCanvas();
+        };
         this.#worker.onerror = this.#useCanvas;
       } catch {
         this.#useCanvas();
@@ -82,13 +85,28 @@ export class ShanShuiBackdrop {
   }
 
   #last(cursor) {
-    return Math.floor((cursor + this.#visibleWidth) / config.chunkWidth);
+    return Math.ceil((cursor + this.#visibleWidth) / config.chunkWidth) - 1;
+  }
+
+  #covers(first, last) {
+    for (let index = first; index <= last; index++) {
+      if (!this.#tiles.has(index)) return false;
+    }
+    return true;
   }
 
   #plan() {
     const first = this.#first(this.#cursor);
     const last = this.#last(this.#cursor);
-    const through = this.#speed ? last + 1 : last;
+    // Stage the opening offscreen. A resize can change which tiles we need
+    // before the worker finishes, so check the current viewport each time.
+    if (!this.#ready && this.#covers(first, last)) {
+      this.#position();
+      this.#mount.append(...this.#tiles.values());
+      this.#ready = true;
+      this.#schedule();
+    }
+    const through = this.#ready && this.#speed ? last + 1 : last;
     for (const [index, canvas] of this.#tiles) {
       if (index < first || index > through) {
         canvas.remove();
@@ -118,7 +136,13 @@ export class ShanShuiBackdrop {
   }
 
   #schedule() {
-    if (this.#frame !== undefined || !this.#speed || this.#destroyed) return;
+    if (
+      !this.#ready ||
+      this.#frame !== undefined ||
+      !this.#speed ||
+      this.#destroyed
+    )
+      return;
     this.#frame = requestAnimationFrame(this.#animate);
   }
 
@@ -129,11 +153,9 @@ export class ShanShuiBackdrop {
     this.#elapsed += delta;
     const t = Math.min(1, this.#elapsed / config.motionRampSeconds);
     const next = this.#cursor + this.#speed * t * t * (3 - 2 * t) * delta;
-    for (let i = this.#first(this.#cursor); i <= this.#last(next); i++) {
-      if (!this.#tiles.has(i)) {
-        this.#lastTime = undefined;
-        return; // Loading the missing tile wakes the animation.
-      }
+    if (!this.#covers(this.#first(this.#cursor), this.#last(next))) {
+      this.#lastTime = undefined;
+      return; // Loading the missing tile wakes the animation.
     }
     this.#lastTime = time;
     const changed =
@@ -153,10 +175,12 @@ export class ShanShuiBackdrop {
     this.#loading.delete(index);
     const canvas = renderTile(ink);
     this.#tiles.set(index, canvas);
-    this.#mount.append(canvas);
+    if (this.#ready) {
+      this.#mount.append(canvas);
+      this.#position();
+      this.#schedule();
+    }
     this.#plan();
-    this.#position();
-    this.#schedule();
   }
 
   // Some browsers support canvas only on the main thread. Use the same
